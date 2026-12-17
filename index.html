@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valuation Buffett e IPCA+</title>
+<style>
+:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--in:#f2f2f2;--ac:#000;--bad:#b00020;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--card:#000;--ink:#fff;--mut:#ccc;--line:#555;--in:#1a1a1a;--ac:#fff;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px}h1{font:700 28px Georgia,serif;margin:0}h2{font:700 19px Georgia,serif;margin:0 0 10px}
+p{color:var(--mut);margin:4px 0 12px}section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}label{display:block;color:var(--mut);font-size:13px}
+input{width:100%;background:var(--in);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px;font:inherit}
+.res{border:2px solid var(--ac)}.big{font:700 34px Georgia,serif;color:var(--ac)}.neg{color:var(--bad)}b.v{display:block;font-size:20px}
+.t{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}td input{min-width:90px;text-align:right}#teto td:first-child input{text-align:left}
+button{background:var(--ac);color:var(--card);border:0;border-radius:5px;padding:8px 12px;font:inherit;cursor:pointer}
+[hidden]{display:none}nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}nav button{background:var(--card);color:var(--ink);border:1px solid var(--line)}nav button[aria-pressed=true],.per[aria-pressed=true]{background:var(--ac);color:var(--card)}#tema{margin-left:auto}.per{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:2px 9px}
+</style></head><body><main>
+<nav><button id="ab1">Valuation Buffett</button><button id="ab2">IPCA+ (Gordon)</button><button id="tema"></button></nav>
+<p id="salvo"></p>
+<div id="aba1">
+<h1>Valuation pelo fluxo futuro</h1><p>Modelo de Warren Buffett (lucro futuro descontado a valor presente). Altere os campos preenchíveis.</p>
+
+<section class="res" aria-live="polite"><div class="g">
+<div>Preço justo por ação<div class="big" id="justo"></div></div>
+<div>Upside sobre o preço atual<b class="v" id="up"></b>Margem de segurança<b class="v" id="ms"></b></div>
+<div>Valor intrínseco da empresa<b class="v" id="vi"></b>Valor de mercado atual<b class="v" id="mc"></b></div>
+</div><p id="aviso" class="neg"></p></section>
+
+<section><h2>Realidade atual</h2><div class="g">
+<label>Ticker<input id="tk" value="BBAS3"></label>
+<label>Preço por ação (R$)<input id="preco" value="15,31"></label>
+<label>Número total de ações<input id="acoes" value="5.730.834.040"></label>
+<label>Taxa de desconto (%)<input id="r" value="16"></label></div>
+<p>Referência: Selic média histórica de 11,45% (8,87% após IR) mais um prêmio pelo risco. Empresas pequenas ou imprevisíveis (como commodities) pedem taxa maior.</p></section>
+
+<section><h2>Taxa de crescimento esperada (Peter Lynch)</h2><div class="g">
+<label>Payout (%)<input id="payout" value="25"></label>
+<label>ROE (%)<input id="roe" value="8"></label>
+<div>(1 − payout) × ROE<b class="v" id="lynch"></b></div></div>
+<p></p><button id="usar">Usar essa taxa de 2028 a 2031</button></section>
+
+<section><h2>Histórico do lucro líquido</h2><p>2027 é o ano de referência da projeção. Os valores de 2026 e 2027 são estimativas (queda de 40% em 2026 e alta de 4% em 2027); troque pelo lucro real quando for divulgado.</p><div class="t"><table><thead><tr><th>Ano</th><th>Lucro líquido (R$)</th><th>Variação</th></tr></thead><tbody id="hist"></tbody></table></div></section>
+
+<section><h2>Projeção</h2><div class="t"><table><thead><tr><th>Ano</th><th>Crescimento (%)</th><th>Lucro projetado</th><th>Valor presente</th></tr></thead><tbody id="proj"></tbody></table></div>
+<p>O crescimento na perpetuidade costuma ficar entre 2% e 3%.</p></section>
+
+<section><h2>Preço teto</h2><p>Digite o preço atual para ver a margem: (preço teto − preço atual) ÷ preço teto. Positiva significa que a ação está abaixo do teto.</p><div class="t"><table><thead><tr><th>Ação</th><th>Preço teto (R$)</th><th>Preço atual (R$)</th><th>Margem de compra</th><th>Data</th></tr></thead><tbody id="teto"></tbody></table></div></section>
+<p>Ferramenta de estudo. O resultado depende das premissas e não é recomendação de investimento.</p>
+</div>
+<div id="aba2" hidden>
+<h1>Calculadora IPCA+ (Fisher e Gordon)</h1>
+<p>Informe a cotação, o provento e quanto você espera que ele cresça acima da inflação. A conta devolve o retorno real embutido no preço.</p>
+<section><h2>Fórmula de Gordon</h2><b>Preço = Provento do próximo ano ÷ (Retorno − Crescimento)<br>Retorno = Provento do próximo ano ÷ Preço + Crescimento</b>
+<p>Em IPCA+: retorno real = (1 + dividend yield) × (1 + crescimento real) − 1</p></section>
+<section><div class="g">
+<label>Cotação (R$)<input id="i_preco" inputmode="decimal" value="41,09"></label>
+<div><label>Provento (R$)<input id="i_prov" inputmode="decimal" value="2,53"></label><button class="per" id="mes" type="button">por mês</button> <button class="per" id="ano" type="button">por ano</button></div>
+<label>Crescimento real do provento (% a.a.)<input id="i_cresc" inputmode="decimal" value="4,03"></label>
+<div><label>IPCA (% a.a.)<input id="i_ipca" inputmode="decimal" value="5"></label><button class="per" id="i_usar" type="button">usar 4,82</button></div>
+</div></section>
+<section class="res" aria-live="polite">Retorno real embutido no preço<div class="big" id="real"></div><p id="texto"></p></section>
+<section><h2>Minhas 20 ações em IPCA+</h2><p>Provento anual por ação. Crescimento em branco conta como zero.</p><div class="t"><table><thead><tr><th>Ação</th><th>Cotação (R$)</th><th>Provento anual (R$)</th><th>Cresc. real (%)</th><th>Retorno</th></tr></thead><tbody id="lista"></tbody></table></div></section>
+</div>
+</main><script>
+const $=id=>document.getElementById(id);
+const num=s=>{s=String(s).replace(/[R$\s%]/g,'');if(s.includes(',')||/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)};
+const brl=v=>isFinite(v)?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+const pct=v=>isFinite(v)?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'—';
+const hist={2015:'',2016:'',2017:'',2018:'',2019:'',2020:'',2021:'',2022:'189.005.000.000',2023:'125.166.000.000',2024:'37.009.000.000',2025:'16.781.938.000',2026:'10.069.162.800',2027:'10.471.929.312'};
+$('hist').innerHTML=Object.entries(hist).map(([a,v])=>`<tr><td>${a}</td><td><input id="h${a}" value="${v}" aria-label="Lucro ${a}"></td><td id="d${a}"></td></tr>`).join('');
+$('proj').innerHTML=[[2028,'4'],[2029,'4'],[2030,'4'],[2031,'4'],['Perpétuo','3']].map(([a,g],i)=>`<tr><td>${a}</td><td><input id="g${i}" value="${g}" aria-label="Crescimento ${a}"></td><td id="f${i}"></td><td id="p${i}"></td></tr>`).join('');
+const teto=[['PETR4','45,00','09/03'],['KLBN11','15,00','06/03'],['KLBN4','3,00','06/03'],['BBAS3','23,00','06/03'],['BBSE3','38,00','06/03'],['ITUB4','38,00','06/03'],['CXSE3','13,00','06/03'],['SAPR4','8,80',''],['CMIG4','9,65',''],['ODPV3','10,20',''],['GRND3','5,20','06/03'],['VALE3','23,00','06/03']];
+while(teto.length<20)teto.push(['','','']);
+$('teto').innerHTML=teto.map(([t,v,d],i)=>`<tr><td><input value="${t}" placeholder="Ticker" aria-label="Ação ${i+1}"></td><td><input value="${v}" placeholder="0,00" aria-label="Preço teto ${i+1}" id="tt${i}"></td><td><input id="ta${i}" placeholder="0,00" inputmode="decimal" aria-label="Preço atual ${i+1}"></td><td id="tm${i}">—</td><td><input value="${d?d+'/2026':''}" placeholder="dd/mm/aaaa" aria-label="Data ${i+1}"></td></tr>`).join('');
+function calc(){
+ for(let i=0;i<20;i++){const t=num($('tt'+i).value),a=num($('ta'+i).value),c=$('tm'+i),ok=t>0&&a>0,m=(t-a)/t;
+  c.textContent=ok?pct(m)+(m>0?' · comprar':' · aguardar'):'—';c.className=ok&&m<=0?'neg':''}
+ const preco=num($('preco').value),n=num($('acoes').value),r=num($('r').value)/100;
+ $('lynch').textContent=pct((1-num($('payout').value)/100)*num($('roe').value)/100);
+ for(let a=2015;a<=2027;a++){const c=num($('h'+a).value),b=a>2015?num($('h'+(a-1)).value):NaN;$('d'+a).textContent=pct(c/b-1)}
+ let f=num($('h2027').value),total=0;
+ for(let i=0;i<4;i++){f*=1+num($('g'+i).value)/100;const vp=f/(1+r)**(i+1);total+=vp;$('f'+i).textContent=brl(f);$('p'+i).textContent=brl(vp)}
+ const g=num($('g4').value)/100,ok=r>g;
+ const tv=ok?f*(1+g)/(r-g):NaN,vtv=tv/(1+r)**4;total+=vtv;
+ $('f4').textContent=brl(tv);$('p4').textContent=brl(vtv);
+ const justo=total/n,up=justo/preco-1,ms=(justo-preco)/justo;
+ const valid=isFinite(justo)&&n>0;
+ $('justo').textContent=valid?brl(justo):'—';
+ for(const [id,v] of [['up',up],['ms',ms]]){$(id).textContent=valid&&justo>0?pct(v):'—';$(id).className='v'+(v<0?' neg':'')}
+ $('vi').textContent=brl(total);$('mc').textContent=brl(preco*n);
+ $('aviso').textContent=!ok?'A taxa de desconto precisa ser maior que o crescimento na perpetuidade.':!valid?'Preencha preço, ações, taxa, lucro de 2027 e todos os crescimentos.':'';
+}
+$('usar').onclick=()=>{const v=((1-num($('payout').value)/100)*num($('roe').value)).toFixed(2).replace('.',',');if(v!=='NaN')[0,1,2,3].forEach(i=>$('g'+i).value=v);calc();salvar()};
+let mensal=false,aba=1;
+const CHAVE='valuation-ipca-v1';
+$('lista').innerHTML=Array.from({length:20},(_,i)=>`<tr><td><input id="lt${i}" placeholder="Ticker" aria-label="Ação ${i+1}"></td>`+['lc','lp','lg'].map((k,j)=>`<td><input id="${k}${i}" inputmode="decimal" placeholder="0,00" aria-label="${['Cotação','Provento','Crescimento'][j]} ${i+1}"></td>`).join('')+`<td id="lr${i}">—</td></tr>`).join('');
+const real=(c,p,g)=>c>0&&p>=0&&isFinite(g)?(1+p/c)*(1+g/100)-1:NaN;
+const sinal=v=>isFinite(v)?'IPCA '+(v<0?'− ':'+ ')+pct(Math.abs(v)):'—';
+function calcIpca(){
+ const c=num($('i_preco').value),p=num($('i_prov').value)*(mensal?12:1),g=num($('i_cresc').value),i=num($('i_ipca').value),v=real(c,p,g);
+ $('real').textContent=sinal(v);
+ $('texto').textContent=!isFinite(v)?'Preencha a cotação (maior que zero), o provento e o crescimento.':`ao ano, para ${brl(p)} de provento anual sobre a cotação de ${brl(c)}, com crescimento real de ${pct(g/100)}.`+(isFinite(i)?` Equivale a ${pct((1+v)*(1+i/100)-1)} nominal com IPCA de ${pct(i/100)}.`:'');
+ $('mes').setAttribute('aria-pressed',mensal);$('ano').setAttribute('aria-pressed',!mensal);
+ for(let k=0;k<20;k++){const gk=$('lg'+k).value.trim()===''?0:num($('lg'+k).value);$('lr'+k).textContent=sinal(real(num($('lc'+k).value),num($('lp'+k).value),gk))}
+}
+function salvar(){
+ const campos=[...document.querySelectorAll('input')].map(e=>e.value);
+ try{localStorage.setItem(CHAVE,JSON.stringify({campos,mensal,aba,tema:raiz.dataset.theme}));$('salvo').textContent='✓ Última edição salva neste navegador.'}
+ catch(e){$('salvo').textContent='Este navegador não permitiu salvar.'}
+}
+function mostrar(n){aba=n;for(const k of [1,2]){$('aba'+k).hidden=k!==n;$('ab'+k).setAttribute('aria-pressed',k===n)}}
+const raiz=document.documentElement;
+function tema(t){raiz.dataset.theme=t;$('tema').textContent=t==='dark'?'☀️ Tema claro':'🌙 Tema escuro'}
+let dados={};
+try{dados=JSON.parse(localStorage.getItem(CHAVE))||{}}catch(e){}
+if(dados.campos)document.querySelectorAll('input').forEach((e,i)=>{if(dados.campos[i]!==undefined)e.value=dados.campos[i]});
+mensal=!!dados.mensal;
+tema(dados.tema||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+mostrar(dados.aba===2?2:1);
+$('tema').onclick=()=>{tema(raiz.dataset.theme==='dark'?'light':'dark');salvar()};
+$('ab1').onclick=()=>{mostrar(1);salvar()};$('ab2').onclick=()=>{mostrar(2);salvar()};
+$('mes').onclick=()=>{mensal=true;calcIpca();salvar()};$('ano').onclick=()=>{mensal=false;calcIpca();salvar()};
+$('i_usar').onclick=()=>{$('i_ipca').value='4,82';calcIpca();salvar()};
+document.addEventListener('input',()=>{calc();calcIpca();salvar()});
+calc();calcIpca();
+
+</script></body></html>
