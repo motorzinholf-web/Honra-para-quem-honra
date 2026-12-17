@@ -47,17 +47,17 @@ button{background:var(--ac);color:var(--card);border:0;border-radius:5px;padding
 </div>
 <div id="aba2" hidden>
 <h1>Calculadora IPCA+ (Fisher e Gordon)</h1>
-<p>Informe a cotação, o provento e quanto você espera que ele cresça acima da inflação. A conta devolve o retorno real embutido no preço.</p>
+<p>Informe a cotação, o provento, o crescimento esperado dele e o IPCA. A conta desconta a inflação e mostra o retorno real.</p>
 <section><h2>Fórmula de Gordon</h2><b>Preço = Provento do próximo ano ÷ (Retorno − Crescimento)<br>Retorno = Provento do próximo ano ÷ Preço + Crescimento</b>
-<p>Em IPCA+: retorno real = (1 + dividend yield) × (1 + crescimento real) − 1</p></section>
+<p>Retorno nominal = (1 + dividend yield) × (1 + crescimento) − 1<br>Retorno real = (1 + retorno nominal) ÷ (1 + IPCA) − 1</p></section>
 <section><div class="g">
 <label>Cotação (R$)<input id="i_preco" inputmode="decimal" value="41,09"></label>
 <div><label>Provento (R$)<input id="i_prov" inputmode="decimal" value="2,53"></label><button class="per" id="mes" type="button">por mês</button> <button class="per" id="ano" type="button">por ano</button></div>
-<label>Crescimento real do provento (% a.a.)<input id="i_cresc" inputmode="decimal" value="4,03"></label>
+<label>Crescimento total do provento, sem somar IPCA (% a.a.)<input id="i_cresc" inputmode="decimal" value="4,03"></label>
 <div><label>IPCA (% a.a.)<input id="i_ipca" inputmode="decimal" value="5"></label><button class="per" id="i_usar" type="button">usar 4,82</button></div>
 </div></section>
 <section class="res" aria-live="polite">Retorno real embutido no preço<div class="big" id="real"></div><p id="texto"></p></section>
-<section><h2>Minhas 20 ações em IPCA+</h2><p>Provento anual por ação. Crescimento em branco conta como zero.</p><div class="t"><table><thead><tr><th>Ação</th><th>Cotação (R$)</th><th>Provento anual (R$)</th><th>Cresc. real (%)</th><th>Retorno</th></tr></thead><tbody id="lista"></tbody></table></div></section>
+<section><h2>Minhas 20 ações em IPCA+</h2><p>Provento anual por ação. Crescimento em branco conta como zero. O IPCA usado é o informado acima.</p><div class="t"><table><thead><tr><th>Ação</th><th>Cotação (R$)</th><th>Provento anual (R$)</th><th>Crescimento (%)</th><th>Retorno</th></tr></thead><tbody id="lista"></tbody></table></div></section>
 </div>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -92,14 +92,14 @@ $('usar').onclick=()=>{const v=((1-num($('payout').value)/100)*num($('roe').valu
 let mensal=false,aba=1;
 const CHAVE='valuation-ipca-v1';
 $('lista').innerHTML=Array.from({length:20},(_,i)=>`<tr><td><input id="lt${i}" placeholder="Ticker" aria-label="Ação ${i+1}"></td>`+['lc','lp','lg'].map((k,j)=>`<td><input id="${k}${i}" inputmode="decimal" placeholder="0,00" aria-label="${['Cotação','Provento','Crescimento'][j]} ${i+1}"></td>`).join('')+`<td id="lr${i}">—</td></tr>`).join('');
-const real=(c,p,g)=>c>0&&p>=0&&isFinite(g)?(1+p/c)*(1+g/100)-1:NaN;
+const real=(c,p,g,i)=>c>0&&p>=0&&isFinite(g)&&i>-100?(1+p/c)*(1+g/100)/(1+i/100)-1:NaN;
 const sinal=v=>isFinite(v)?'IPCA '+(v<0?'− ':'+ ')+pct(Math.abs(v)):'—';
 function calcIpca(){
- const c=num($('i_preco').value),p=num($('i_prov').value)*(mensal?12:1),g=num($('i_cresc').value),i=num($('i_ipca').value),v=real(c,p,g);
+ const c=num($('i_preco').value),p=num($('i_prov').value)*(mensal?12:1),g=num($('i_cresc').value),i=num($('i_ipca').value),v=real(c,p,g,i);
  $('real').textContent=sinal(v);
- $('texto').textContent=!isFinite(v)?'Preencha a cotação (maior que zero), o provento e o crescimento.':`ao ano, para ${brl(p)} de provento anual sobre a cotação de ${brl(c)}, com crescimento real de ${pct(g/100)}.`+(isFinite(i)?` Equivale a ${pct((1+v)*(1+i/100)-1)} nominal com IPCA de ${pct(i/100)}.`:'');
+ $('texto').textContent=!isFinite(v)?'Preencha a cotação (maior que zero), o provento, o crescimento e o IPCA.':`ao ano, para ${brl(p)} de provento anual sobre a cotação de ${brl(c)}, com crescimento de ${pct(g/100)}. São ${pct((1+v)*(1+i/100)-1)} nominais, descontado o IPCA de ${pct(i/100)}.`;
  $('mes').setAttribute('aria-pressed',mensal);$('ano').setAttribute('aria-pressed',!mensal);
- for(let k=0;k<20;k++){const gk=$('lg'+k).value.trim()===''?0:num($('lg'+k).value);$('lr'+k).textContent=sinal(real(num($('lc'+k).value),num($('lp'+k).value),gk))}
+ for(let k=0;k<20;k++){const gk=$('lg'+k).value.trim()===''?0:num($('lg'+k).value);$('lr'+k).textContent=sinal(real(num($('lc'+k).value),num($('lp'+k).value),gk,i))}
 }
 function salvar(){
  const campos=[...document.querySelectorAll('input')].map(e=>e.value);
